@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Тест по GitHub — 20 вопросов</title>
+  <style>
+    :root{font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,Helvetica,Arial;}
+    body{background:#f6f7fb;color:#111;margin:0;padding:24px;}
+    .container{max-width:900px;margin:0 auto;background:#fff;padding:24px;border-radius:12px;box-shadow:0 6px 24px rgba(25,31,45,0.08);}
+    h1{margin-top:0;font-size:22px}
+    .row{display:flex;gap:12px;margin-bottom:12px}
+    label.field{flex:1;display:flex;flex-direction:column;font-size:14px}
+    input[type="text"]{padding:10px;border:1px solid #e3e6ee;border-radius:8px;font-size:14px}
+    .question{margin:18px 0;padding:14px;border-radius:8px;background:#fbfbff;border:1px solid #eef1ff}
+    .q-title{font-weight:600;margin-bottom:8px}
+    .options{display:flex;flex-direction:column;gap:6px}
+    .option label{display:flex;align-items:center;gap:8px;padding:8px;border-radius:6px}
+    input[type="radio"]{width:16px;height:16px}
+    .actions{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:18px}
+    button{padding:10px 14px;border-radius:8px;border:0;background:#2f6ce5;color:#fff;font-weight:600;cursor:pointer}
+    button.secondary{background:#e6eefc;color:#0d1b3a}
+    .score{font-weight:700}
+
+    /* Modal */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(7,11,20,0.45);display:none;align-items:center;justify-content:center}
+    .modal{background:#fff;padding:20px;border-radius:12px;max-width:420px;width:92%;box-shadow:0 10px 30px rgba(2,6,23,0.2);}
+    .modal h2{margin-top:0}
+    .modal .result{font-size:18px;margin:12px 0}
+    .close-btn{background:#f1f5f9;color:#0d1b3a}
+    footer{font-size:13px;color:#6b7280;margin-top:18px}
+
+    @media (max-width:640px){.row{flex-direction:column}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Тест: работа с GitHub — 20 вопросов</h1>
+    <p>Введите свои имя и фамилию, выберите вариант ответа для каждого вопроса и нажмите <strong>Отправить</strong>.</p>
+
+    <div class="row">
+      <label class="field">Имя
+        <input id="firstName" type="text" placeholder="Ваше имя" />
+      </label>
+      <label class="field">Фамилия
+        <input id="lastName" type="text" placeholder="Ваша фамилия" />
+      </label>
+    </div>
+
+    <form id="quizForm">
+      <!-- Questions will be injected by script -->
+      <div id="questions"></div>
+
+      <div class="actions">
+        <div>
+          <button type="button" id="submitBtn">Отправить</button>
+          <button type="button" id="resetBtn" class="secondary">Сбросить</button>
+        </div>
+        <div class="hint">Количество вопросов: <span class="score">20</span></div>
+      </div>
+    </form>
+
+    <footer>Тест проверяет базовые и средние навыки работы с Git и GitHub.</footer>
+  </div>
+
+  <!-- Modal -->
+  <div id="modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <h2>Результат теста</h2>
+      <div id="modalBody">
+        <p><strong>Имя:</strong> <span id="mName"></span></p>
+        <p><strong>Фамилия:</strong> <span id="mLast"></span></p>
+        <p class="result"><strong>Правильных ответов:</strong> <span id="mCorrect"></span> из 20 (<span id="mPercent"></span>%)</p>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+        <button id="closeModal" class="close-btn">Закрыть</button>
+        <button id="retake" class="secondary">Пройти заново</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const questionsData = [
+      {q: 'Что делает команда `git clone`?', a:['Создаёт новый локальный репозиторий','Копирует удалённый репозиторий на локальную машину','Сливает ветки','Создаёт тег'], correct:1},
+      {q: 'Какая команда сохраняет изменения в локальный коммит?', a:['git save','git commit -m "msg"','git push','git add --commit'], correct:1},
+      {q: 'Что делает `git push`?', a:['Отправляет локальные коммиты в удалённый репозиторий','Создаёт новую ветку','Клонирует репозиторий','Возвращает изменения'], correct:0},
+      {q: 'Какая команда добавляет изменения в индекс (staging area)?', a:['git add .','git stage .','git prepare','git include .'], correct:0},
+      {q: 'Как отменить локальные изменения в файле (не закоммиченные)?', a:['git revert <file>','git reset --hard','git checkout -- <file>','git clean <file>'], correct:2},
+      {q: 'Что такое pull request (PR) на GitHub?', a:['Запрос на слияние изменений в другую ветку','Удалённый репозиторий','Тип коммита','Форма отката'], correct:0},
+      {q: 'Какая команда извлекает последние изменения из удалённого репозитория и пытается слить их?', a:['git fetch','git pull','git merge','git rebase'], correct:1},
+      {q: 'Чем отличается `git fetch` от `git pull`?', a:['`fetch` скачивает, `pull` скачивает и сливает','`fetch` сливает, `pull` только скачивает','Они идентичны','`pull` удаляет удалённый репозиторий'], correct:0},
+      {q: 'Что делает `git merge`?', a:['Объединяет изменения из одной ветки в другую','Создаёт новый коммит вне истории','Откатывает изменения','Клонирует ветку'], correct:0},
+      {q: 'Что делает `git rebase` в простых словах?', a:['Переписывает историю, перемещая коммиты на базу другой ветки','Создаёт backup репозитория','Удаляет коммиты','Автоматически разрешает конфликты'], correct:0},
+      {q: 'Как создать новую ветку и сразу перейти на неё?', a:['git branch new && git checkout new','git checkout -b new','git new-branch new','git switch new && git branch new'], correct:1},
+      {q: 'Что такое fork на GitHub?', a:['Копия репозитория в вашем аккаунте для внесения изменений','Слияние двух репозиториев','Удаление репозитория','Особый вид ветки'], correct:0},
+      {q: 'Как отменить последний локальный коммит, оставив изменения в рабочей директории?', a:['git revert HEAD','git reset --soft HEAD~1','git reset --hard HEAD~1','git checkout HEAD~1'], correct:1},
+      {q: 'Как посмотреть историю коммитов в компактном виде?', a:['git history','git log --oneline','git commits','git show --list'], correct:1},
+      {q: 'Что такое .gitignore?', a:['Файл с инструкциями для CI','Файл, указывающий Git, какие файлы игнорировать','Скрипт сборки','Особый вид коммита'], correct:1},
+      {q: 'Как добавить удалённый репозиторий с именем origin?', a:['git remote add origin <url>','git add remote origin <url>','git origin add <url>','git remote create origin <url>'], correct:0},
+      {q: 'Что делает `git stash`?', a:['Удаляет все локальные изменения','Временно сохраняет незакоммиченные изменения для чистой рабочей области','Закоммичивает изменения в отдельную ветку','Отправляет изменения в удалённый репозиторий'], correct:1},
+      {q: 'Как на GitHub пометить ревьювера в pull request?', a:['Использовать @username в описании или комментарии','Отправить email','Добавить в collaborators','Написать в issues'], correct:0},
+      {q: 'Как восстановить удалённый файл из предыдущего коммита?', a:['git restore --source <commit> -- <file>','git delete --undo <file>','git recover <file>','git revert file'], correct:0},
+      {q: 'Что означает `merge conflict`?', a:['Когда два разработчика одновременно пушат в одну ветку','Когда Git не может автоматически объединить разные изменения в одном файле','Сбой на сервере GitHub','Когда ветки имеют разное имя'], correct:1}
+    ];
+
+    function buildQuestions(){
+      const container = document.getElementById('questions');
+      questionsData.forEach((item,i)=>{
+        const qDiv = document.createElement('div');
+        qDiv.className = 'question';
+        qDiv.innerHTML = `
+          <div class="q-title">${i+1}. ${item.q}</div>
+          <div class="options" role="radiogroup" aria-label="Варианты ответа для вопроса ${i+1}">
+            ${item.a.map((opt,j)=>`<div class="option"><label><input type="radio" name="q${i}" value="${j}"> <span>${opt}</span></label></div>`).join('')}
+          </div>
+        `;
+        container.appendChild(qDiv);
+      });
+    }
+
+    function getScore(){
+      let correct = 0;
+      for(let i=0;i<questionsData.length;i++){
+        const sel = document.querySelector(`input[name=\"q${i}\"]:checked`);
+        if(sel && parseInt(sel.value,10) === questionsData[i].correct) correct++;
+      }
+      return correct;
+    }
+
+    buildQuestions();
+
+    const submitBtn = document.getElementById('submitBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const modal = document.getElementById('modal');
+    const closeModal = document.getElementById('closeModal');
+    const retake = document.getElementById('retake');
+
+    submitBtn.addEventListener('click', ()=>{
+      const first = document.getElementById('firstName').value.trim();
+      const last = document.getElementById('lastName').value.trim();
+      if(!first || !last){
+        alert('Пожалуйста, введите имя и фамилию перед отправкой.');
+        return;
+      }
+      const correct = getScore();
+      const percent = Math.round((correct / questionsData.length) * 100);
+      document.getElementById('mName').textContent = first;
+      document.getElementById('mLast').textContent = last;
+      document.getElementById('mCorrect').textContent = correct;
+      document.getElementById('mPercent').textContent = percent;
+      modal.style.display = 'flex';
+      window.scrollTo({top:0,behavior:'smooth'});
+    });
+
+    closeModal.addEventListener('click', ()=>{
+      modal.style.display = 'none';
+    });
+    retake.addEventListener('click', ()=>{
+      modal.style.display = 'none';
+      document.getElementById('quizForm').reset();
+      document.getElementById('firstName').focus();
+    });
+
+    resetBtn.addEventListener('click', ()=>{
+      if(confirm('Сбросить ответы и поля?')){
+        document.getElementById('quizForm').reset();
+      }
+    });
+
+    // close modal on backdrop click
+    modal.addEventListener('click', (e)=>{
+      if(e.target === modal) modal.style.display = 'none';
+    });
+  </script>
+</body>
+</html>
